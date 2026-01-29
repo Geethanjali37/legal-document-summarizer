@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Legal Document Summarization System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-wrapper">
+        <header class="main-header">
+            <div class="header-content">
+                <div class="header-icon">⚖️</div>
+                <div class="header-text">
+                    <h1>Legal Document Summarization</h1>
+                    <p>AI-Powered Summarization System for Legal and Compliance Texts</p>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="content-container">
+                <!-- Instructions Card -->
+                <section class="card info-card">
+                    <div class="card-header">
+                        <span class="card-icon">📋</span>
+                        <h2>Instructions</h2>
+                    </div>
+                    <div class="card-body">
+                        <p>Paste your legal document text below or upload a PDF file, then click "Summarize" to generate a concise summary. The system uses extractive (TextRank) and abstractive (Pegasus) approaches with LegalBERT domain adaptation.</p>
+                    </div>
+                </section>
+
+                <!-- Input Section -->
+                <section class="card input-card">
+                    <div class="card-header">
+                        <span class="card-icon">📥</span>
+                        <h2>Document Input</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="input-group">
+                            <label for="pdf-upload" class="input-label">
+                                <span class="label-icon">📎</span>
+                                Upload PDF Document
+                            </label>
+                            <div class="file-upload-wrapper">
+                                <input 
+                                    type="file" 
+                                    id="pdf-upload" 
+                                    accept=".pdf"
+                                    class="file-input"
+                                />
+                                <div class="file-upload-display">
+                                    <span class="file-icon">📄</span>
+                                    <span class="file-text">Choose PDF file or drag and drop</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="divider">
+                            <span class="divider-text">OR</span>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="text-input" class="input-label">
+                                <span class="label-icon">📝</span>
+                                Enter Document Text
+                            </label>
+                            <textarea 
+                                id="text-input" 
+                                class="text-area"
+                                placeholder="Paste your legal document text here... (Maximum 50,000 characters)"
+                                maxlength="50000"
+                                rows="8"
+                            ></textarea>
+                            <div class="char-counter">
+                                <span id="char-count">0</span> / 50,000 characters
+                            </div>
+                        </div>
+
+                        <div class="file-info" id="file-info">
+                            <div class="file-info-content">
+                                <span class="file-info-icon">✓</span>
+                                <div class="file-info-text">
+                                    <strong>PDF File Selected:</strong>
+                                    <span id="file-name"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Options Section -->
+                <section class="card options-card">
+                    <div class="card-header">
+                        <span class="card-icon">⚙️</span>
+                        <h2>Configuration</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="options-grid">
+                            <div class="option-item">
+                                <label for="top-k" class="option-label">Number of Key Sentences</label>
+                                <select id="top-k" class="select-input">
+                                    <option value="8">8 sentences</option>
+                                    <option value="10" selected>10 sentences</option>
+                                    <option value="12">12 sentences</option>
+                                    <option value="15">15 sentences</option>
+                                </select>
+                            </div>
+
+                            <div class="option-item">
+                                <label class="option-label">Advanced Options</label>
+                                <div class="checkbox-wrapper">
+                                    <input type="checkbox" id="use-legal-bert" checked class="checkbox-input">
+                                    <label for="use-legal-bert" class="checkbox-label">
+                                        Use LegalBERT (Domain Adaptation)
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Action Button -->
+                <button class="btn-primary" id="summarize-btn" onclick="summarize()">
+                    <span class="btn-icon">🚀</span>
+                    <span class="btn-text">Generate Summary</span>
+                </button>
+
+                <!-- Loading State -->
+                <div class="loading-state" id="loading">
+                    <div class="spinner"></div>
+                    <p class="loading-text">Processing your document... This may take a moment.</p>
+                </div>
+
+                <!-- Error Message -->
+                <div class="error-message" id="error"></div>
+
+                <!-- Results Section -->
+                <div class="results-container" id="results">
+                    <!-- Extracted Text Section -->
+                    <section class="card result-card" id="extracted-text-section" style="display: none;">
+                        <div class="card-header">
+                            <span class="card-icon">📄</span>
+                            <h2>Extracted Text from PDF</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="content-box" id="extracted-text-box"></div>
+                            <div class="info-note">
+                                <span class="note-icon">💡</span>
+                                <p>Review the extracted text above to verify accuracy. If you notice any issues, the PDF might need OCR processing.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Summary Section -->
+                    <section class="card result-card summary-card">
+                        <div class="card-header">
+                            <span class="card-icon">📝</span>
+                            <h2>Generated Summary</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="content-box summary-content" id="summary-box">
+                                <em class="placeholder-text">Summary will appear here...</em>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Statistics Section -->
+                    <section class="card stats-card">
+                        <div class="card-header">
+                            <span class="card-icon">📊</span>
+                            <h2>Document Statistics</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="stats-grid">
+                                <div class="stat-item">
+                                    <div class="stat-value" id="original-length">0</div>
+                                    <div class="stat-label">Original Length</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="summary-length">0</div>
+                                    <div class="stat-label">Summary Length</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value" id="compression-ratio">0%</div>
+                                    <div class="stat-label">Compression Ratio</div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Extracted Sentences Section -->
+                    <section class="card result-card">
+                        <div class="card-header">
+                            <span class="card-icon">🔍</span>
+                            <h2>Extracted Key Sentences</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="sentences-container" id="extracted-sentences">
+                                <p class="empty-state">No sentences extracted yet.</p>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Explanations Section -->
+                    <section class="card result-card explanation-card" id="explanation-section" style="display: none;">
+                        <div class="card-header">
+                            <span class="card-icon">📊</span>
+                            <h2>Model Explanations (LIME & SHAP)</h2>
+                        </div>
+                        <div class="card-body">
+                            <div class="tabs-container">
+                                <button class="tab-button active" onclick="showExplanationTab('lime')">
+                                    <span>LIME Scores</span>
+                                </button>
+                                <button class="tab-button" onclick="showExplanationTab('shap')">
+                                    <span>SHAP Values</span>
+                                </button>
+                            </div>
+
+                            <div id="lime-content" class="tab-content active">
+                                <div class="chart-wrapper">
+                                    <canvas id="lime-chart"></canvas>
+                                </div>
+                                <div class="sentence-list-container" id="lime-sentences"></div>
+                            </div>
+
+                            <div id="shap-content" class="tab-content">
+                                <div class="chart-wrapper">
+                                    <canvas id="shap-chart"></canvas>
+                                </div>
+                                <div class="sentence-list-container" id="shap-sentences"></div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

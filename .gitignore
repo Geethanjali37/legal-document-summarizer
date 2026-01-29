@@ -1,0 +1,16 @@
+# Jupyter
+.ipynb_checkpoints/
+
+# ML models & checkpoints
+legal_summ_model/
+legal_summarizer_final/
+
+# Weights & Biases logs
+wandb/
+
+# Large media files
+*.mp4
+
+# OS files
+Thumbs.db
+.DS_Store

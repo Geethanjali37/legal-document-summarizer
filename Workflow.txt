@@ -1,0 +1,48 @@
+1. Import all required libraries :
+   - transformers, datasets, nltk, numpy, pandas, torch
+   - shap, lime, networkx, sentence-transformers, ...etc
+
+2. Load dataset:
+   - Load CNN/DailyMail.
+   - Shuffle and select 2000 rows.
+   - Split into train/test.
+
+3. Text preprocessing:
+   - Use TextRank to extract key sentences.
+   - Chunk extracted text to fit model max length.
+   - Build 'input_text' and 'target_text'.
+
+4. Tokenization:
+   - Use Pegasus tokenizer for summarization.
+   - Tokenize input/target.
+   - Create labels.
+
+5. Train Summarizer (Pegasus-XSum):
+   - Load AutoModelForSeq2SeqLM.
+   - Use Seq2SeqTrainer.
+
+6. Summary Inference:
+   - Use summarization pipeline with trained Pegasus model.
+   - summarize_legal(): extractive (TextRank) + chunking + abstractive summary.
+
+7. Models
+   - LongformerFormer (Fine tuning)
+   - LegalBERT 
+
+8. Explainability:
+   - SHAP: summary length proxy.
+   - LIME: token importance.
+   - Attention visualization from Pegasus cross-attentions.
+
+9. Save model:
+   - Save summarizer + tokenizer to ./legal_summarizer_final.
+
+10. Flask Deployment
+    - Build a Flask web app to serve the summarizer.
+    - User uploads input as:
+        - raw text (textarea) or PDF file (upload)
+    - Preprocess input:
+        - Sentence tokenize → TextRank extraction → chunking.
+    - Load the trained Pegasus model and tokenizer from ./legal_summarizer_final.
+    - Run summarization on processed input.
+    - Render the summary on a result.html page.
